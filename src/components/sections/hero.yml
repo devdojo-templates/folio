@@ -1,0 +1,58 @@
+# The visual editor's contract for sections/hero.html: each field maps
+# to a prop in the component's props block. Field names are camelCase.
+title: Hero
+description: The opening statement — ruled eyebrow, two-tone display headline, intro copy, and the metadata rail
+fields:
+    showEyebrow:
+        type: toggle
+        label: Show eyebrow
+        default: "1"
+    eyebrow:
+        type: text
+        label: Eyebrow text
+        default: "Design Engineer"
+    headingInk:
+        type: text
+        label: Headline (first line)
+        default: "I design and build software"
+    headingMuted:
+        type: text
+        label: Headline (second line, muted)
+        default: "with unreasonable care."
+    body:
+        type: textarea
+        label: Intro copy
+        rows: 4
+        default: "Design engineer in San Francisco. For the last decade I have lived in the space between the design file and the codebase — shipping products, systems, and the occasional beautiful dead end."
+    labelLocation:
+        type: text
+        label: Meta label 1
+        default: "Location"
+    valueLocation:
+        type: text
+        label: Meta value 1
+        default: "San Francisco, CA"
+    labelCurrently:
+        type: text
+        label: Meta label 2
+        default: "Currently"
+    valueCurrently:
+        type: text
+        label: Meta value 2
+        default: "Staff Design Engineer, Northwind"
+    labelEmail:
+        type: text
+        label: Email label
+        default: "Email"
+    valueEmail:
+        type: text
+        label: Email address
+        default: "hello@kaisato.dev"
+    showScrollHint:
+        type: toggle
+        label: Show scroll hint
+        default: "1"
+    scrollHint:
+        type: text
+        label: Scroll hint text
+        default: "scroll"

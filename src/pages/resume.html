@@ -1,0 +1,14 @@
+<LayoutsMain title="Resume" description="The resume of Kai Sato, Staff Design Engineer — experience, capabilities, and education. Prints clean with Cmd-P.">
+
+    <SectionsResumeHeader/>
+
+    <SectionsExperienceList
+        :items="experience"
+        heading="Experience"
+        variant="full"/>
+
+    <SectionsSkillsGrid :items="site.skills"/>
+
+    <SectionsEducationList :items="education"/>
+
+</LayoutsMain>

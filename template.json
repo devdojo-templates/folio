@@ -1,0 +1,22 @@
+{
+    "name": "Folio",
+    "dialect": "html",
+    "description": "A developer's portfolio with a user-card header that collapses into a floating pill on scroll, a two-tone statement hero, GSAP motion, collection-driven case studies, writings, and a data-driven resume.",
+    "icon": "🗂️",
+    "repo": "https://github.com/devdojo-templates/folio",
+    "order": 18,
+    "category": "portfolio",
+    "theme": "light",
+    "accent": "#16150f",
+    "themeable": true,
+    "palette": "paper",
+    "fonts": "geist",
+    "appearance": "light",
+    "pages": [
+        "Home",
+        "Projects",
+        "Writings",
+        "About",
+        "Resume"
+    ]
+}

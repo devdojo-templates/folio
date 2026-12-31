@@ -1,0 +1,679 @@
+/*
+    Folio — theme aliases and the motion system.
+
+    Inlined right after Tailwind by the layout, so everything here applies to
+    every page. The tokens below become real utilities: bg-canvas, text-ink,
+    text-muted, border-line, bg-panel, text-accent, font-mono, and so on.
+    Colors and fonts live in src/css/theme.css — change the theme and
+    the whole site follows.
+*/
+
+@theme {
+    --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /* Surfaces */
+    --color-canvas: var(--background);
+    --color-panel: var(--card);
+    --color-raised: var(--secondary);
+    --color-line: var(--border);
+
+    /* Text */
+    --color-ink: var(--foreground);
+    --color-muted: var(--muted-foreground);
+    --color-faint: color-mix(in oklab, var(--muted-foreground) 55%, var(--background));
+
+    /* The accent — near-black on the default palette, used with intent */
+    --color-accent: var(--primary);
+    --color-accent-ink: var(--primary-foreground);
+    --color-accent-soft: color-mix(in oklab, var(--primary) 8%, var(--background));
+
+    /* The one non-neutral in the system: the "available" signal in the header */
+    --color-live: oklch(0.72 0.15 155);
+
+    /* One easing family for everything interactive */
+    --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Cross-page navigation fades — the whole site feels like one surface. */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: ease;
+}
+
+html {
+    background-color: var(--color-canvas);
+    scrollbar-color: color-mix(in oklab, var(--color-ink) 25%, var(--color-canvas)) transparent;
+}
+
+/* One stray wide element must never give the whole page a sideways scroll. */
+body {
+    overflow-x: clip;
+}
+
+::selection {
+    background-color: var(--color-ink);
+    color: var(--color-canvas);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* Every heading carries the display face so font swaps reach them. */
+h1, h2, h3, h4,
+.prose h2, .prose h3 {
+    font-family: var(--font-display);
+}
+
+/*
+    The reveal system. main.js adds .js to the html element before first
+    paint, then flips .is-visible as each [data-reveal] element scrolls into
+    view. Without JavaScript nothing is ever hidden. Stagger a group with the
+    reveal-N utilities.
+*/
+.js [data-reveal] {
+    opacity: 0;
+    translate: 0 22px;
+    transition:
+        opacity 0.9s var(--ease-spring),
+        translate 0.9s var(--ease-spring);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+.js [data-reveal].is-visible {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.reveal-1 { --reveal-delay: 80ms; }
+.reveal-2 { --reveal-delay: 160ms; }
+.reveal-3 { --reveal-delay: 240ms; }
+.reveal-4 { --reveal-delay: 320ms; }
+.reveal-5 { --reveal-delay: 400ms; }
+
+/*
+    Hero entrances. Each [data-hero-line] rises out of its own clip box and
+    each [data-hero-fade] fades up after it; GSAP owns the movement. Elements
+    hide only once main.js confirms GSAP loaded (the .gsap class), so the
+    page never boots blank.
+*/
+[data-hero-clip] {
+    overflow: clip;
+}
+
+.gsap [data-hero-line],
+.gsap [data-hero-lead],
+.gsap [data-hero-fade],
+.gsap [data-nav-bar],
+.gsap [data-nav-item] {
+    opacity: 0;
+}
+
+/*
+    Parallax media: the frame clips, GSAP scrubs the image inside it.
+
+    The media is inset by -6% top and bottom rather than sized at 112% tall.
+    These frames take their height from an aspect-ratio, which is not a
+    definite height a percentage can resolve against — the old height: 112%
+    silently collapsed to the frame height, so any scrub exposed a bare strip
+    of card at one edge. Percentage insets resolve against the frame's own
+    box, so the overhang is real: 6% of travel is available at each end.
+*/
+[data-parallax] {
+    position: relative;
+    overflow: clip;
+}
+
+[data-parallax] > img,
+[data-parallax] > .parallax-media {
+    position: absolute;
+    inset: -6% 0;
+    width: 100%;
+    object-fit: cover;
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js [data-reveal],
+    .gsap [data-hero-line],
+    .gsap [data-hero-lead],
+    .gsap [data-hero-fade],
+    .gsap [data-nav-bar],
+    .gsap [data-nav-item] {
+        opacity: 1;
+        translate: 0 0;
+        transition: none;
+    }
+
+    #header {
+        transition: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+
+    .marquee-track {
+        animation: none;
+    }
+}
+
+/*
+    ===========================================================================
+    The header morph.
+
+    Everything below interpolates against one registered number, --nav-p:
+    0 is the resting bar (full measure, no background, no bottom edge) and 1
+    is the floating pill (content width, glass, shadow). main.js scrubs it
+    with GSAP ScrollTrigger over the first stretch of scroll; without GSAP the
+    @property registration lets it transition on the data-scrolled toggle
+    instead, so the movement is smooth either way.
+    ===========================================================================
+*/
+@property --nav-p {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+}
+
+#header {
+    --nav-p: 0;
+    padding-block-start: calc(0.625rem + 0.375rem * var(--nav-p));
+}
+
+/* The CSS-only path: no GSAP (or reduced motion) still gets the morph. */
+html:not(.gsap) #header {
+    transition: --nav-p 0.6s var(--ease-spring);
+}
+
+html:not(.gsap) #header[data-scrolled] {
+    --nav-p: 1;
+}
+
+/*
+    The bar. Its width is a straight interpolation between the two widths
+    main.js measures — the resting measure and the pill's content width — so
+    the collapse tracks whatever brand name and links the site actually has.
+*/
+.nav-bar {
+    --nav-rest-w: 72rem;
+    --nav-compact-w: 72rem;
+
+    /*
+        Content-sized columns with space-between: the free space at rest is
+        split evenly, and once the pill has closed there is none left, so the
+        two gaps around the links are always equal. Equal-fr columns would
+        instead pad the shorter side out and push the button away from the
+        links. A longer brand name simply widens its own column, and the
+        measured pill width grows to take it.
+    */
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    width: calc(var(--nav-rest-w) + (var(--nav-compact-w) - var(--nav-rest-w)) * var(--nav-p));
+    max-width: min(72rem, 100%);
+    margin-inline: auto;
+    column-gap: calc(1.5rem - 0.875rem * var(--nav-p));
+    /*
+        Asymmetric on purpose: closed, the avatar gets 12px from the pill's
+        cap and the button 9px — a circle against a round cap needs more air
+        than a matching rounded rectangle. Both ends rest at 24px open.
+    */
+    padding-inline: calc(1.5rem - 0.75rem * var(--nav-p)) calc(1.5rem - 0.9375rem * var(--nav-p));
+    padding-block: calc(1rem - 0.5rem * var(--nav-p));
+    will-change: width;
+
+    /*
+        The pill's colour scheme. At rest the bar borrows the page's own ink;
+        closed, it is a dark slab and every piece inverts onto it. Both ends
+        come from the theme tokens, so a re-themed site — including a dark
+        appearance, where ink and canvas swap — inverts correctly on its own.
+
+        --nav-mix runs a little ahead of --nav-p so the text finishes turning
+        before the surface is fully opaque, never sitting at low contrast.
+    */
+    --nav-pill: color-mix(in oklab, var(--color-ink) 94%, var(--color-canvas));
+    --nav-pill-ink: var(--color-canvas);
+    --nav-pill-muted: color-mix(in oklab, var(--color-canvas) 62%, var(--color-ink));
+    --nav-mix: calc(min(1, var(--nav-p) * 1.35) * 100%);
+
+    /* Ink at rest, canvas on the pill — the base every wash below is drawn from. */
+    --nav-wash: color-mix(in oklab, var(--color-ink), var(--color-canvas) var(--nav-mix));
+}
+
+/* The links are gone below md — a third track would strand the button mid-bar. */
+@media (width < 48rem) {
+    .nav-bar {
+        grid-template-columns: auto auto;
+    }
+}
+
+/*
+    The pill: it inherits the bar's animated box, so it never needs its own.
+    It simply fades up from nothing to the dark slab.
+*/
+.nav-glass {
+    opacity: var(--nav-p);
+    background-color: color-mix(in oklab, var(--nav-pill) 96%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 26px -16px color-mix(in oklab, var(--color-ink) 55%, transparent);
+}
+
+/*
+    The user card: avatar, name, and the availability line under it. The two
+    text lines are set tight so the pair reads as one optically centred block
+    against the avatar rather than two stacked rows.
+*/
+.nav-card {
+    column-gap: calc(0.5rem - 0.0625rem * var(--nav-p));
+}
+
+.nav-avatar {
+    width: calc(2.25rem - 0.375rem * var(--nav-p));
+    height: calc(2.25rem - 0.375rem * var(--nav-p));
+}
+
+.nav-avatar img {
+    outline: 1px solid color-mix(in srgb, var(--nav-wash) 14%, transparent);
+    outline-offset: -1px;
+}
+
+.nav-name {
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+    color: color-mix(in oklab, var(--color-ink), var(--nav-pill-ink) var(--nav-mix));
+}
+
+/*
+    The availability line collapses as you scroll — and its status dot fades
+    onto the avatar at the same moment, so the signal never disappears.
+*/
+/*
+    The availability line collapses to nothing in BOTH axes. Height alone left
+    its box holding the card open to the width of "Available for work" long
+    after the text was invisible, stranding dead space between the name and
+    the links. The max-width fallback keeps it unconstrained until main.js has
+    measured the real width.
+*/
+.nav-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.3125rem;
+    overflow: clip;
+    height: calc(0.9375rem * (1 - var(--nav-p)));
+    max-width: calc(var(--nav-badge-w, 100vw) * (1 - var(--nav-p)));
+    line-height: 1;
+    opacity: calc(1 - var(--nav-p) * 2.2);
+    color: color-mix(in oklab, var(--color-muted), var(--nav-pill-muted) var(--nav-mix));
+}
+
+.nav-dot {
+    width: calc(0.4375rem + 0.125rem * var(--nav-p));
+    height: calc(0.4375rem + 0.125rem * var(--nav-p));
+    opacity: calc(var(--nav-p) * 1.8 - 0.5);
+    background-color: color-mix(in oklab, var(--color-canvas), var(--nav-pill) var(--nav-mix));
+}
+
+/* The sliding indicator behind the links — hover, and the current page. */
+.nav-link {
+    color: color-mix(in oklab, var(--color-muted), var(--nav-pill-muted) var(--nav-mix));
+    transition: color 0.25s var(--ease-out-quart);
+}
+
+.nav-link:hover,
+.nav-link[data-active] {
+    color: color-mix(in oklab, var(--color-ink), var(--nav-pill-ink) var(--nav-mix));
+}
+
+/* Drawn from --nav-wash, so it darkens the canvas and lightens the pill. */
+.nav-indicator {
+    width: 0;
+    opacity: 0;
+    background-color: color-mix(in srgb, var(--nav-wash) 10%, transparent);
+    transition: opacity 0.3s var(--ease-out-quart);
+}
+
+/* The button inverts too, or it would vanish into the slab. */
+.nav-cta {
+    /*
+        The stacking context is load-bearing: without one, Chrome fails to
+        repaint this color-mix background as the inherited --nav-p animates
+        (getComputedStyle reads the right color, the paint stays stale), so
+        the button sat dark-on-dark on every page whose GSAP intro left no
+        inline transform on the nav items. Text color repaints fine; only
+        the background sticks. isolate is the cheapest correct trigger.
+    */
+    isolation: isolate;
+    font-size: 0.875rem;
+    padding-block: calc(0.5rem - 0.0625rem * var(--nav-p));
+    padding-inline: calc(1rem - 0.125rem * var(--nav-p)) calc(0.875rem - 0.125rem * var(--nav-p));
+    background-color: color-mix(in oklab, var(--color-accent), var(--nav-pill-ink) var(--nav-mix));
+    color: color-mix(in oklab, var(--color-accent-ink), var(--color-ink) var(--nav-mix));
+    transition: opacity 0.25s var(--ease-out-quart);
+}
+
+.nav-cta:hover {
+    opacity: 0.88;
+}
+
+.nav-cta-arrow {
+    transition: translate 0.35s var(--ease-spring);
+}
+
+.nav-cta:hover .nav-cta-arrow {
+    translate: 2px 0;
+}
+
+.nav-menu {
+    width: calc(2.25rem - 0.125rem * var(--nav-p));
+    height: calc(2.25rem - 0.125rem * var(--nav-p));
+    border-color: color-mix(in srgb, var(--nav-wash) 18%, transparent);
+    color: color-mix(in oklab, var(--color-ink), var(--nav-pill-ink) var(--nav-mix));
+}
+
+/*
+    Reading progress. A gradient rather than a solid rule, so it reads as a
+    sweep under the floating pill instead of a line ruled across the page —
+    and it only appears once the pill has formed.
+*/
+.nav-progress {
+    /*
+        The header is fixed, so it stops at the scrollbar gutter — a full bar
+        would still sit ~15px shy of the window edge. 100vw counts the gutter,
+        so the line finishes flush with the screen.
+    */
+    width: 100vw;
+    background-color: var(--color-ink);
+    transform-origin: left center;
+    transform: scaleX(var(--scroll-progress, 0));
+    opacity: calc(var(--nav-p) * 1.5 - 0.5);
+}
+
+/* The mobile menu panel — slides down under the header as a glass sheet. */
+[data-mobile-panel] {
+    opacity: 0;
+    translate: 0 -8px;
+    visibility: hidden;
+    transition:
+        opacity 0.28s var(--ease-out-quart),
+        translate 0.28s var(--ease-out-quart),
+        visibility 0s linear 0.28s;
+}
+
+.mobile-sheet {
+    box-shadow: 0 8px 20px -14px color-mix(in oklab, var(--color-ink) 40%, transparent);
+}
+
+.menu-open [data-mobile-panel] {
+    opacity: 1;
+    translate: 0 0;
+    visibility: visible;
+    transition:
+        opacity 0.32s var(--ease-out-quart),
+        translate 0.32s var(--ease-out-quart),
+        visibility 0s;
+}
+
+.menu-open {
+    overflow: hidden;
+}
+
+/* A faint dotted engineering grid — sits behind the hero and the CTA. */
+.dot-grid {
+    background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 8%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: center top;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 92%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 92%);
+}
+
+/*
+    Blueprint crosshairs — small plus marks that pin section corners, drawn
+    with two hairline gradients so they inherit the ink color.
+*/
+.crosshair {
+    position: relative;
+    padding: 10px 14px;
+    margin: -10px -14px;
+}
+
+.crosshair::before,
+.crosshair::after {
+    content: '';
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    background-image:
+        linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in oklab, var(--color-ink) 30%, transparent) calc(50% - 0.5px), color-mix(in oklab, var(--color-ink) 30%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in oklab, var(--color-ink) 30%, transparent) calc(50% - 0.5px), color-mix(in oklab, var(--color-ink) 30%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
+.crosshair::before {
+    top: -8.5px;
+    left: -8.5px;
+}
+
+.crosshair::after {
+    bottom: -8.5px;
+    right: -8.5px;
+}
+
+/* The stack marquee — a seamless loop of two identical tracks. */
+.marquee {
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.marquee-track {
+    animation: marquee 36s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes marquee {
+    to {
+        translate: -50% 0;
+    }
+}
+
+/* Underline-on-hover for quiet links: a hairline that draws in from the left. */
+.link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.35s var(--ease-out-quart);
+}
+
+.link-draw:hover {
+    background-size: 100% 1px;
+}
+
+/*
+    Long-form typography for case studies and writings, tuned for the light
+    canvas. Applied via class="prose" on the article body.
+*/
+.prose {
+    color: color-mix(in oklab, var(--color-ink) 82%, transparent);
+    font-size: 1.0625rem;
+    line-height: 1.85;
+}
+
+.prose > * + * {
+    margin-top: 1.5em;
+}
+
+.prose h2 {
+    margin-top: 2.6em;
+    color: var(--color-ink);
+    font-size: 1.375rem;
+    line-height: 1.35;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+}
+
+.prose h3 {
+    margin-top: 2.2em;
+    color: var(--color-ink);
+    font-size: 1.125rem;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+}
+
+.prose p.lead {
+    color: var(--color-ink);
+    font-size: 1.25rem;
+    line-height: 1.7;
+    letter-spacing: -0.005em;
+}
+
+.prose a {
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s ease;
+}
+
+.prose a:hover {
+    text-decoration-color: var(--color-ink);
+}
+
+.prose strong {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+    padding-left: 1.4em;
+}
+
+.prose ul {
+    list-style: disc;
+}
+
+.prose ol {
+    list-style: decimal;
+}
+
+.prose li {
+    margin-top: 0.55em;
+    padding-left: 0.25em;
+}
+
+.prose li::marker {
+    color: var(--color-faint);
+}
+
+.prose blockquote {
+    margin-top: 2em;
+    margin-bottom: 2em;
+    border-left: 2px solid var(--color-ink);
+    padding-left: 1.5em;
+    color: var(--color-ink);
+    font-size: 1.1875rem;
+    line-height: 1.65;
+    letter-spacing: -0.005em;
+}
+
+.prose blockquote cite {
+    display: block;
+    margin-top: 0.9em;
+    font-size: 0.875rem;
+    font-style: normal;
+    color: var(--color-muted);
+}
+
+.prose code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    color: var(--color-ink);
+    background: var(--color-raised);
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    padding: 0.15em 0.4em;
+}
+
+.prose pre {
+    background: color-mix(in oklab, var(--color-ink) 96%, var(--color-canvas));
+    color: color-mix(in oklab, var(--color-canvas) 92%, var(--color-ink));
+    border-radius: 12px;
+    padding: 1.25em 1.5em;
+    overflow-x: auto;
+    font-size: 0.875rem;
+    line-height: 1.7;
+}
+
+.prose pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+}
+
+.prose hr {
+    margin-top: 3em;
+    margin-bottom: 3em;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.prose img {
+    border-radius: 12px;
+    border: 1px solid var(--color-line);
+}
+
+.prose figcaption {
+    margin-top: 0.9em;
+    font-size: 0.8125rem;
+    color: var(--color-faint);
+    text-align: center;
+}
+
+/* Keyboard keys — the shortcuts easter egg in the footer. */
+kbd.key {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-ink);
+    background: var(--color-raised);
+    border: 1px solid var(--color-line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 0.2em 0.5em;
+    white-space: nowrap;
+}
+
+/* The resume prints clean: chrome off, ink on paper, no motion. */
+@media print {
+    #header,
+    footer,
+    [data-print-hide] {
+        display: none !important;
+    }
+
+    .js [data-reveal],
+    .gsap [data-hero-line],
+    .gsap [data-hero-lead],
+    .gsap [data-hero-fade] {
+        opacity: 1 !important;
+        translate: 0 0 !important;
+    }
+
+    main {
+        padding-top: 0 !important;
+    }
+}
